@@ -4,6 +4,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
 const { chromium, firefox } = require('playwright')
+const waitForExport = require('./download.cjs')
 const JSZip = require('jszip'),
   sharp = require('sharp')
 const root = path.resolve(__dirname, '..')
@@ -83,9 +84,7 @@ async function run() {
         n,
       )
     const download = async (s) => {
-      const down = p.waitForEvent('download')
-      await click(s)
-      const data = await down
+      const data = await waitForExport(p, s)
       const f = path.join(work, path.basename(data.suggestedFilename()))
       await data.saveAs(f)
       return fs.readFileSync(f)

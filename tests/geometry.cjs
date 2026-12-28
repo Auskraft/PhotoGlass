@@ -1,5 +1,6 @@
 // Normal and mirrored EXIF orientations, crop geometry and real pixels. No personal photos.
 const { chromium, firefox } = require('playwright')
+const waitForExport = require('./download.cjs')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
@@ -71,9 +72,8 @@ async function run() {
     }
     const pixels = async (b) => sharp(b).removeAlpha().raw().toBuffer()
     const getDownload = async (s) => {
-      const prom = p.waitForEvent('download')
-      await click(s)
-      return fs.readFileSync(await (await prom).path())
+      const data = await waitForExport(p, s)
+      return fs.readFileSync(await data.path())
     }
     await p.goto(file + '#empty')
     await p.click('#catalog')
