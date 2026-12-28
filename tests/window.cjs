@@ -111,6 +111,14 @@ async function run() {
     assert.deepEqual(icons, [2, 1, true])
     await page.keyboard.press('Escape')
     const sizes = [
+      // Short work areas from laptop displays with large Windows scale factors.
+      [894, 448],
+      [904, 476],
+      [904, 512],
+      [904, 550],
+      [904, 591],
+      [904, 628],
+      [904, 656],
       [890, 640],
       [904, 674],
       [960, 674],
@@ -126,9 +134,13 @@ async function run() {
       [1920, 1080],
       [2560, 1440],
     ]
-    for (const mode of ['web', 'print', 'catalog']) {
+    const modes = ['web', 'print', 'catalog', 'catalog-high']
+    for (const mode of modes) {
       if (mode === 'catalog') await page.click('#catalog')
-      else await page.click('[data-mode="' + mode + '"]')
+      else if (mode === 'catalog-high') {
+        await page.locator('#quality').press('End')
+        assert(await page.locator('#quality-tip').isVisible())
+      } else await page.click('[data-mode="' + mode + '"]')
       await ready()
       for (const [width, height] of sizes) {
         await page.setViewportSize({ width, height })
@@ -142,6 +154,7 @@ async function run() {
             panel.scrollHeight <= panel.clientHeight + 1 &&
             panel.scrollWidth <= panel.clientWidth + 1 &&
             save.y > 0 &&
+            save.bottom <= panel.getBoundingClientRect().bottom &&
             save.bottom < innerHeight &&
             document.body.scrollWidth === innerWidth
           )
@@ -152,7 +165,7 @@ async function run() {
     assert.deepEqual(errors, [])
     console.log(
       'Windows layout matched the prototype within 1 px. Checked all 8 edges, prompt icons and ' +
-        3 * sizes.length +
+        modes.length * sizes.length +
         ' window states.',
     )
   } finally {
