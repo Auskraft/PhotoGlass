@@ -13,7 +13,6 @@ const WindowFrame = (() => {
   const listeners = new Map()
   let sequence = 0
   if (host) {
-    root.classList.add('windows')
     for (const edge of ['w', 'e', 'n', 'nw', 'ne', 's', 'sw', 'se']) {
       const grip = document.createElement('div')
       grip.className = 'frame-grip'

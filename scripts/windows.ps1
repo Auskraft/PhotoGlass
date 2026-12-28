@@ -65,8 +65,15 @@ $flags = @('/nologo', '/utf8output', '/codepage:65001', '/langversion:5', '/targ
     "/resource:$dist\PhotoGlass.html,PhotoGlass.html", "/resource:$repo\src\PromtGPT.md,PromtGPT.md",
     '/reference:System.dll', '/reference:System.Core.dll', '/reference:System.Drawing.dll',
     '/reference:System.Web.Extensions.dll', '/reference:System.Windows.Forms.dll',
+    '/reference:System.Numerics.dll', '/reference:System.Numerics.Vectors.dll', '/reference:System.Runtime.dll',
+    '/reference:System.Runtime.WindowsRuntime.dll', '/reference:System.Runtime.InteropServices.WindowsRuntime.dll',
+    "/reference:$env:WINDIR\System32\WinMetadata\Windows.Foundation.winmd",
+    "/reference:$env:WINDIR\System32\WinMetadata\Windows.UI.winmd",
+    "/reference:$env:WINDIR\System32\WinMetadata\Windows.Graphics.winmd",
+    "/reference:$env:WINDIR\System32\WinMetadata\Windows.System.winmd",
     "/reference:$runtime\Microsoft.Web.WebView2.Core.dll", "/reference:$runtime\Microsoft.Web.WebView2.WinForms.dll")
-$sources = @("$cache\Version.cs",'windows\Program.cs','windows\MainWindow.cs','windows\WindowFrame.cs','windows\FolderPicker.cs','windows\ExportSession.cs')
+$sources = @("$cache\Version.cs",'windows\Program.cs','windows\MainWindow.cs','windows\WindowFrame.cs',
+    'windows\GlassLayer.cs','windows\BackdropBlur.cs','windows\FolderPicker.cs','windows\ExportSession.cs')
 & $compiler @flags "/out:$stage\PhotoGlass.exe" @sources
 if ($LASTEXITCODE -ne 0) { throw 'Windows compilation failed' }
 

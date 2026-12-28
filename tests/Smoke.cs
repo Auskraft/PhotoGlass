@@ -27,29 +27,23 @@ namespace PhotoGlass
         [DllImport("gdi32.dll")]
         static extern IntPtr CreateRectRgn(int left, int top, int right, int bottom);
         [DllImport("gdi32.dll")]
-        static extern bool PtInRegion(IntPtr region, int x, int y);
-        [DllImport("gdi32.dll")]
         static extern bool DeleteObject(IntPtr obj);
+        [DllImport("dwmapi.dll")]
+        static extern int DwmGetWindowAttribute(IntPtr hwnd, int attribute, out int value, int size);
 
         static void VerifyOutline(MainWindow w, bool maximized)
         {
             var region = CreateRectRgn(0, 0, 0, 0);
             try
             {
-                var shape = GetWindowRgn(w.Handle, region);
-                if (maximized)
+                Require(GetWindowRgn(w.Handle, region) == 0 && w.ClientSize == w.Size,
+                    "single system outline without hard clipping " + w.Width + "x" + w.Height);
+                if (!maximized && Environment.OSVersion.Version.Build >= 22000)
                 {
-                    Require(shape == 0 || (PtInRegion(region, 0, 0) && PtInRegion(region, w.Width - 1, w.Height - 1)),
-                        "maximized window fills all four corners");
-                    return;
+                    int pref;
+                    Require(DwmGetWindowAttribute(w.Handle, 33, out pref, sizeof(int)) == 0 && pref == 2,
+                        "system corner preference");
                 }
-                Require(shape != 0 && !PtInRegion(region, 0, 0) && !PtInRegion(region, w.Width - 1, 0)
-                    && !PtInRegion(region, 0, w.Height - 1) && !PtInRegion(region, w.Width - 1, w.Height - 1)
-                    && PtInRegion(region, w.Width / 2, 0) && PtInRegion(region, 0, w.Height / 2)
-                    && PtInRegion(region, w.Width - 1, w.Height / 2) && PtInRegion(region, w.Width / 2, w.Height - 1)
-                    && !PtInRegion(region, w.Scaled(6), w.Scaled(6))
-                    && PtInRegion(region, w.Scaled(15), w.Scaled(15)),
-                    "rounded native outline " + w.Width + "x" + w.Height);
             }
             finally { DeleteObject(region); }
         }
@@ -149,7 +143,11 @@ namespace PhotoGlass
                 Log(view.Environment.BrowserVersionString);
                 await Wait(view, "window.chrome.webview && !document.getElementById('empty').hidden");
                 await Wait(view, "state.quick && state.cfg.catalog && document.getElementById('advanced-modes').hidden && document.getElementById('advanced-settings').hidden");
-                Log(await view.ExecuteScriptAsync("document.documentElement.className"));
+                await Wait(view, "getComputedStyle(document.getElementById('studio')).borderRadius==='0px'");
+                bool liveGlass = await view.ExecuteScriptAsync("document.documentElement.classList.contains('system-glass')") == "true";
+                string alpha = await view.ExecuteScriptAsync("getComputedStyle(document.getElementById('studio')).backgroundColor");
+                Require(liveGlass == alpha.Contains("rgba("), "native background and web surface agree");
+                Log(liveGlass ? "Composition blur active" : "Solid fallback active");
                 VerifyOutline(w, false);
                 var area = Screen.FromHandle(w.Handle).WorkingArea;
                 Require(w.Width == Math.Min(w.Scaled(904), area.Width - w.Scaled(16)) &&

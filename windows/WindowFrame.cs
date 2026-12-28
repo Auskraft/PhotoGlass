@@ -5,19 +5,13 @@ using System.Windows.Forms;
 
 namespace PhotoGlass
 {
-    // The HTML frame and the actual Win32 window share one outline. No opaque host padding.
+    // Windows owns the entire outer outline. WebView2 fills this one client rectangle.
     internal sealed partial class MainWindow
     {
-        internal const int DesignWidth = 904, DesignHeight = 674, CornerRadius = 36;
-        int outlineWidth, outlineHeight, outlineRadius;
-        bool frameReady;
+        internal const int DesignWidth = 904, DesignHeight = 674;
+        readonly bool canCompose = Environment.OSVersion.Version.Build >= 17763 &&
+            !SystemInformation.TerminalServerSession && !SystemInformation.HighContrast;
 
-        [DllImport("gdi32.dll")]
-        static extern IntPtr CreateRoundRectRgn(int left, int top, int right, int bottom, int ellipseWidth, int ellipseHeight);
-        [DllImport("gdi32.dll")]
-        static extern bool DeleteObject(IntPtr obj);
-        [DllImport("user32.dll")]
-        static extern int SetWindowRgn(IntPtr window, IntPtr region, bool redraw);
         [DllImport("user32.dll")]
         static extern bool ReleaseCapture();
         [DllImport("user32.dll", EntryPoint = "SendMessageW")]
@@ -31,7 +25,9 @@ namespace PhotoGlass
                 // Retain the Windows size grip and system menu on a borderless form.
                 const int sizeBox = 0x40000, minimizeBox = 0x20000, maximizeBox = 0x10000, systemMenu = 0x80000;
                 p.Style |= sizeBox | minimizeBox | maximizeBox | systemMenu;
-                p.ClassStyle |= 0x00020000; // CS_DROPSHADOW, subject to the Windows shadow preference.
+                // The compositor paints the background; an opaque GDI redirection surface would cover it.
+                const int noRedirectionBitmap = 0x00200000;
+                if (canCompose) p.ExStyle |= noRedirectionBitmap;
                 return p;
             }
         }
@@ -66,59 +62,7 @@ namespace PhotoGlass
             var height = Math.Min(Scaled(DesignHeight), Math.Max(1, screen.Height - Scaled(16)));
             MinimumSize = new Size(Math.Min(Scaled(890), width), Math.Min(Scaled(640), height));
             SetBounds(screen.Left + (screen.Width - width) / 2, screen.Top + (screen.Height - height) / 2, width, height);
-            frameReady = true;
-            UpdateWindowOutline();
             base.OnLoad(e);
-        }
-
-        protected override void OnHandleCreated(EventArgs e)
-        {
-            base.OnHandleCreated(e);
-            outlineWidth = 0;
-            UpdateWindowOutline();
-        }
-
-        protected override void OnDpiChanged(DpiChangedEventArgs e)
-        {
-            base.OnDpiChanged(e);
-            UpdateWindowOutline();
-        }
-
-        bool outlinePending;
-        void ScheduleOutline()
-        {
-            if (!frameReady || outlinePending || !IsHandleCreated || closing) return;
-            outlinePending = true;
-            BeginInvoke(new Action(delegate
-            {
-                outlinePending = false;
-                UpdateWindowOutline();
-            }));
-        }
-
-        void UpdateWindowOutline()
-        {
-            if (!frameReady || !IsHandleCreated || WindowState == FormWindowState.Minimized || closing) return;
-            int width = Width, height = Height;
-            int radius = WindowState == FormWindowState.Maximized ? 0 : Scaled(CornerRadius);
-            if (width <= 0 || height <= 0 ||
-                (width == outlineWidth && height == outlineHeight && radius == outlineRadius)) return;
-            IntPtr region = IntPtr.Zero;
-            if (radius != 0)
-            {
-                region = CreateRoundRectRgn(0, 0, width + 1, height + 1, radius * 2, radius * 2);
-                if (region == IntPtr.Zero) return;
-            }
-            // SetWindowRgn can synchronously trigger another size event. Cache the dimensions first.
-            outlineWidth = width;
-            outlineHeight = height;
-            outlineRadius = radius;
-            if (SetWindowRgn(Handle, region, true) == 0)
-            {
-                outlineWidth = 0;
-                if (region != IntPtr.Zero) DeleteObject(region);
-            }
-            // On success Windows takes ownership of the region, including replacement and cleanup.
         }
 
         // WebView2 owns its own child HWND. Its six-pixel resize grips forward the real

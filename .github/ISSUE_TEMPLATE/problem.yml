@@ -11,7 +11,7 @@ body:
     id: environment
     attributes:
       label: Версия приложения и Windows
-      placeholder: Madlen Photo 1.0.2, Windows 11 x64
+      placeholder: Madlen Photo 1.0.3, Windows 11 x64
     validations:
       required: true
   - type: dropdown

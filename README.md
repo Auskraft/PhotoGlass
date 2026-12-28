@@ -12,7 +12,7 @@
   <a href="https://github.com/Auskraft/PhotoGlass/actions/workflows/windows.yml"><img src="https://github.com/Auskraft/PhotoGlass/actions/workflows/windows.yml/badge.svg?branch=main" alt="Проверка сборки Windows"></a>
 </div>
 
-![Madlen Photo при запуске. Режим «Для каталога 1С» включён, остаётся выбрать фотографии и качество](docs/empty.png)
+![Madlen Photo на Windows 11 поверх тестового окна. Режим «Для каталога 1С» включён](docs/empty.png)
 
 ## Первый запуск
 
@@ -83,7 +83,8 @@
 ## Совместимость
 
 - Для Windows 10 и 11 нужны .NET Framework 4.8 и Microsoft Edge WebView2 Runtime. Установка для текущего пользователя. Проверено на Windows 11 x64.
-- На поддерживаемых системах интерфейс запрашивает у Windows [эффект Acrylic](https://learn.microsoft.com/windows/win32/api/dwmapi/ne-dwmapi-dwm_systembackdrop_type). При отключённой прозрачности фон однотонный.
+- Стекло в приложении Windows размывает фон за окном в реальном времени. Эффект заметнее поверх цветного фона. Оформление не влияет на сами фотографии. Приложение не снимает экран и не изменяет настройки Windows.
+- При высокой контрастности, в удалённом сеансе или без поддержки размытия используется сплошной фон. Скруглением внешних углов управляет Windows. В автономном HTML фон рабочего стола не просвечивает.
 - Установщик выпускается без цифровой подписи. Windows может показать предупреждение о неизвестном издателе. В [выпуске](https://github.com/Auskraft/PhotoGlass/releases/latest) есть контрольные суммы SHA-256.
 - Можно скачать [PhotoGlass.html](https://github.com/Auskraft/PhotoGlass/releases/latest/download/PhotoGlass.html) и открыть файл локально в современном браузере. В этой версии сразу показаны примеры. При сохранении серии доступен ZIP, в поддерживаемых браузерах также доступен выбор папки.
 - Поддерживаются одиночные кадры JPG, PNG и WebP до 80 Мп и 32 767 px по стороне. Для вывода WebP максимум 16 383 px по стороне. Для больших серий удобнее приложение Windows, которое записывает копии последовательно.

@@ -1,6 +1,6 @@
 {
   "name": "photoglass",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "Madlen Photo — a local Windows batch image resizer with DPI controls.",
   "author": "Auskraft",

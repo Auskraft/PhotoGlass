@@ -1,9 +1,9 @@
-/* One real window, one glass edge. Keep the title bar and canvas in the same bounds. */
+/* DWM owns the outside contour and shadow. A second radius in the page would
+   expose the host background in the corners. Keep the original one-pixel inset. */
 :root.windows {
-  --frame-radius: 36px;
+  background: transparent;
   --base: #e3e9f1;
   --gleam: linear-gradient(126deg, #ffffff6e, transparent 54%, #ffffff24);
-  background: transparent;
 }
 :root.windows[data-theme='dark'] {
   --base: #101329;
@@ -18,37 +18,32 @@
   max-width: none;
   height: 100svh;
   margin: 0;
-  border-radius: var(--frame-radius);
+  border-radius: 0;
+  border-color: transparent;
   overflow: clip;
   background: var(--gleam), linear-gradient(var(--wash), var(--wash)), var(--base);
-  box-shadow:
-    inset 1px 1px 1px var(--highlight),
-    inset -1px -1px 1px #ffffff55;
+  box-shadow: none;
+  backdrop-filter: none;
 }
-.windows[data-theme='dark'] .shell {
-  box-shadow:
-    inset 1px 1px 1px #ffffff29,
-    inset -1px -1px 1px #ffffff15;
+/* The native compositor blurs only what is behind this window. The panels
+   keep their own tint so text stays readable on light and dark backdrops. */
+:root.windows.system-glass {
+  --base: #cfdef093;
+  --wash: #f3f8ff1c;
+  --gleam: linear-gradient(126deg, #ffffff50, transparent 52%, #ffffff1c);
+  --panel: #ffffff87;
 }
-@media (prefers-reduced-transparency: no-preference) {
-  :root.windows.system-glass {
-    --base: #e3e9f136;
-  }
-  :root.windows.system-glass[data-theme='dark'] {
-    --base: #10132957;
-  }
+:root.windows.system-glass[data-theme='dark'] {
+  --base: #10172fb3;
+  --wash: #11162f28;
+  --gleam: linear-gradient(132deg, #ffffff0d, transparent 65%, #ffffff06);
+  --panel: #14172cb0;
 }
 @media (forced-colors: active) {
   .windows .shell {
     background: Canvas;
     border: 1px solid CanvasText;
-    box-shadow: none;
   }
-}
-.windows.expanded .shell {
-  border-radius: 0;
-  border-color: transparent;
-  box-shadow: none;
 }
 .windows .toolbar,
 .windows .identity {

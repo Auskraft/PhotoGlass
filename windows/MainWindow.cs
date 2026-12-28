@@ -28,37 +28,61 @@ namespace PhotoGlass
         bool useGlass;
         bool darkTheme;
 
-        [StructLayout(LayoutKind.Sequential)]
-        struct Margins { public int Left, Right, Top, Bottom; }
-
-        [DllImport("dwmapi.dll")]
-        static extern int DwmExtendFrameIntoClientArea(IntPtr hwnd, ref Margins margins);
+        GlassLayer glass;
+        bool blurReady;
 
         [DllImport("dwmapi.dll")]
         static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
-        // Let the compositor draw the material. Never capture the desktop or change Windows settings.
+        void InitializeGlass()
+        {
+            if (!canCompose) return;
+            try { glass = GlassLayer.Attach(Handle, DeviceDpi); }
+            catch (Exception e) { GlassUnavailable(e); }
+        }
+
+        void GlassUnavailable(Exception e)
+        {
+            Debug.WriteLine(e);
+#if HOST_TEST
+            Smoke.Log("Composition fallback: " + e.Message);
+#endif
+            blurReady = false;
+            if (glass != null) glass.Dispose();
+            glass = null;
+        }
+
+        // Use one system outline. Windows supplies its own antialiased corners and
+        // shadow where available, or a clean rectangular outline elsewhere.
         void ApplyBackdrop()
         {
-            const int immersiveDarkMode = 20, systemBackdropType = 38;
-            int dark = darkTheme ? 1 : 0;
-            var solid = darkTheme ? Color.FromArgb(20, 27, 43) : Color.FromArgb(230, 236, 244);
-            useGlass = false;
-            if (Environment.OSVersion.Version.Build >= 22621)
+            if (closing || !IsHandleCreated) return;
+            if (Environment.OSVersion.Version.Build >= 22000)
             {
+                const int immersiveDarkMode = 20, cornerPreference = 33, borderColor = 34;
+                int dark = darkTheme ? 1 : 0;
+                int round = 2; // DWMWCP_ROUND
+                int edge = SystemInformation.HighContrast ? -1 : (darkTheme ? 0x00615952 : 0x00FFFDF9);
                 DwmSetWindowAttribute(Handle, immersiveDarkMode, ref dark, sizeof(int));
-                int noBorder = -2; // DWMWA_COLOR_NONE. The glass edge is drawn in the WebView.
-                DwmSetWindowAttribute(Handle, 34, ref noBorder, sizeof(int));
-                int material = SystemInformation.HighContrast ? 1 : 3; // None or Desktop Acrylic
-                bool applied = DwmSetWindowAttribute(Handle, systemBackdropType, ref material, sizeof(int)) == 0;
-                int edge = applied && material == 3 ? -1 : 0;
-                var margins = new Margins { Left = edge, Right = edge, Top = edge, Bottom = edge };
-                useGlass = DwmExtendFrameIntoClientArea(Handle, ref margins) == 0 && edge == -1;
+                DwmSetWindowAttribute(Handle, cornerPreference, ref round, sizeof(int));
+                DwmSetWindowAttribute(Handle, borderColor, ref edge, sizeof(int));
             }
-            BackColor = useGlass ? Color.Black : solid;
+
+            useGlass = blurReady && ready && !SystemInformation.HighContrast;
+            try { if (glass != null) glass.Show(useGlass); }
+            catch (Exception e) { GlassUnavailable(e); useGlass = false; }
+            var solid = darkTheme ? Color.FromArgb(20, 27, 43) : Color.FromArgb(230, 236, 244);
+            BackColor = solid;
             view.DefaultBackgroundColor = useGlass ? Color.Transparent : solid;
-            Invalidate(true);
             NotifyWindowState();
+        }
+
+        protected override void OnHandleDestroyed(EventArgs e)
+        {
+            if (glass != null) glass.Dispose();
+            glass = null;
+            blurReady = useGlass = false;
+            base.OnHandleDestroyed(e);
         }
 
         internal MainWindow()
@@ -95,6 +119,7 @@ namespace PhotoGlass
         {
             try
             {
+                InitializeGlass();
                 ApplyBackdrop();
                 string arch = Environment.Is64BitProcess ? "x64" : "x86";
                 if (RuntimeInformation.ProcessArchitecture.ToString().Equals("Arm64", StringComparison.OrdinalIgnoreCase))
@@ -106,6 +131,12 @@ namespace PhotoGlass
                 if (closing) return;
                 await view.EnsureCoreWebView2Async(env);
                 if (closing) return;
+                if (glass != null)
+                {
+                    try { blurReady = await glass.WaitForEffect(); }
+                    catch (Exception e) { GlassUnavailable(e); }
+                    if (closing) return;
+                }
                 core = view.CoreWebView2;
                 core.Settings.IsStatusBarEnabled = false;
                 core.Settings.AreDevToolsEnabled = false;
@@ -155,7 +186,7 @@ namespace PhotoGlass
                     ready = true;
                     splash.Visible = false;
                     view.Focus();
-                    NotifyWindowState();
+                    ApplyBackdrop();
 #if HOST_TEST
                     await Smoke.Run(this, core);
 #else
@@ -188,11 +219,7 @@ namespace PhotoGlass
         protected override void OnResize(EventArgs e)
         {
             base.OnResize(e);
-            if (WindowState != FormWindowState.Minimized)
-            {
-                ScheduleOutline();
-                NotifyWindowState();
-            }
+            if (WindowState != FormWindowState.Minimized) NotifyWindowState();
         }
 
         // Keep the system resize frame, taskbar semantics and Snap. The WebView toolbar

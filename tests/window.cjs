@@ -50,12 +50,22 @@ async function run() {
     await ready()
     const prototype = await bounds(page)
     // Route the embedded page locally. No connection or native window is required in CI.
+    const html = fs.readFileSync(offline, 'utf8')
+    // Pause the first navigation before the heavyweight samples and app bundle.
+    // The first paint must already have the same outline as the running editor.
+    const beforeScripts = html.indexOf('<script type="application/json" id="prompt-data">')
+    assert(beforeScripts > 0)
+    let startup = true
     await page.route(windows, (route) =>
-      route.fulfill({ contentType: 'text/html; charset=utf-8', body: fs.readFileSync(offline) }),
+      route.fulfill({
+        contentType: 'text/html; charset=utf-8',
+        body: startup ? html.slice(0, beforeScripts) : html,
+      }),
     )
     await page.addInitScript(() => {
       window.edges = []
       if (!window.chrome) window.chrome = {}
+      window.toggleGlass = (glass) => receive({ data: { type: 'window', maximized: expanded, glass } })
       let receive,
         expanded = false
       window.chrome.webview = {
@@ -74,6 +84,12 @@ async function run() {
     })
     await page.setViewportSize({ width: 904, height: 674 })
     await page.goto(windows)
+    assert.equal(await page.locator('.shell').evaluate((el) => getComputedStyle(el).borderRadius), '0px')
+    assert(await page.locator('#photos').isHidden())
+    assert(await page.locator('#empty').isVisible())
+    assert(await page.locator('#save').isDisabled())
+    startup = false
+    await page.reload()
     assert(await page.locator('#empty').isVisible(), 'Windows starts with an empty photo list')
     await page.click('#demo')
     await ready()
@@ -97,7 +113,18 @@ async function run() {
     assert.equal(await page.locator('.frame-grip:visible').count(), 0)
     assert.equal(await page.locator('.shell').evaluate((el) => getComputedStyle(el).borderRadius), '0px')
     await page.click('#maximize')
-    assert.equal(await page.locator('.shell').evaluate((el) => getComputedStyle(el).borderRadius), '36px')
+    assert.equal(await page.locator('.shell').evaluate((el) => getComputedStyle(el).borderRadius), '0px')
+    // The material may change, but the compositor must stay the only owner of the outline.
+    for (const enabled of [true, false]) {
+      const layer = await page.evaluate((enabled) => {
+        window.toggleGlass(enabled)
+        const css = getComputedStyle(document.getElementById('studio'))
+        return [css.borderRadius, css.boxShadow, css.backdropFilter, css.backgroundColor]
+      }, enabled)
+      assert.deepEqual(layer.slice(0, 3), ['0px', 'none', 'none'])
+      assert.equal(layer[3].startsWith('rgba('), enabled)
+      assert.deepEqual(await bounds(page), native)
+    }
     await page.click('#prompt')
     const icons = await page.evaluate(async () => {
       const icons = Array.from(document.querySelectorAll('img.prompt-glyph'))
