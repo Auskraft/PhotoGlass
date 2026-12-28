@@ -21,7 +21,7 @@ const samples = [
 }))
 const logo = read('art/logo.svg')
 const assets = { logo: svg(logo) }
-for (const name of ['web', 'print', 'custom']) assets[name] = svg(read('art/' + name + '.svg'))
+for (const name of ['web', 'print', 'custom', 'prompt']) assets[name] = svg(read('art/' + name + '.svg'))
 for (const lang of ['ru', 'latin'])
   assets[lang] = data('font/woff2', fs.readFileSync(path.join(root, 'src/fonts/onest-' + lang + '.woff2')))
 const icons = new Set()
@@ -49,7 +49,9 @@ const scripts = ['input', 'engine', 'frame', 'motion', 'app', 'crop']
   .map((n) => read(n + '.js'))
   .join('\n;\n')
 let html = read('index.html')
-  .replace('/*STYLES*/', () => read('photo.css') + '\n' + read('editor.css') + '\n' + read('catalog.css'))
+  .replace('/*STYLES*/', () =>
+    ['photo', 'editor', 'catalog', 'window'].map((name) => read(name + '.css')).join('\n'),
+  )
   .replace('/*APP*/', () => scripts)
   .replace(/@asset\((\w+)\)/g, getAsset)
   .replace(/@icon\((\w+)\)/g, icon)

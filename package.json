@@ -1,6 +1,6 @@
 {
   "name": "photoglass",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "Madlen Photo — a local Windows batch image resizer with DPI controls.",
   "author": "Auskraft",
@@ -10,7 +10,7 @@
   "scripts": {
     "build": "node scripts/build.cjs",
     "windows": "powershell.exe -NoProfile -File scripts/windows.ps1",
-    "test": "node tests/app.cjs && node tests/geometry.cjs && node tests/layout.cjs && node tests/stress.cjs",
+    "test": "node tests/app.cjs && node tests/geometry.cjs && node tests/layout.cjs && node tests/window.cjs && node tests/stress.cjs",
     "test:firefox": "node tests/app.cjs firefox && node tests/geometry.cjs firefox",
     "screenshots": "node tests/view.cjs",
     "format": "prettier --write src/*.js src/*.css scripts/*.cjs tests/*.cjs"

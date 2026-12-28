@@ -1,0 +1,326 @@
+/* One real window, one glass edge. Keep the title bar and canvas in the same bounds. */
+:root.windows {
+  --frame-radius: 36px;
+  --base: #e3e9f1;
+  --gleam: linear-gradient(126deg, #ffffff6e, transparent 54%, #ffffff24);
+  background: transparent;
+}
+:root.windows[data-theme='dark'] {
+  --base: #101329;
+  --gleam: linear-gradient(132deg, #ffffff08, transparent 65%, #fc93cf08);
+}
+.windows body {
+  padding: 0;
+  overflow: hidden;
+}
+.windows .shell {
+  width: 100%;
+  max-width: none;
+  height: 100svh;
+  margin: 0;
+  border-radius: var(--frame-radius);
+  overflow: clip;
+  background: var(--gleam), linear-gradient(var(--wash), var(--wash)), var(--base);
+  box-shadow:
+    inset 1px 1px 1px var(--highlight),
+    inset -1px -1px 1px #ffffff55;
+}
+.windows[data-theme='dark'] .shell {
+  box-shadow:
+    inset 1px 1px 1px #ffffff29,
+    inset -1px -1px 1px #ffffff15;
+}
+@media (prefers-reduced-transparency: no-preference) {
+  :root.windows.system-glass {
+    --base: #e3e9f136;
+  }
+  :root.windows.system-glass[data-theme='dark'] {
+    --base: #10132957;
+  }
+}
+@media (forced-colors: active) {
+  .windows .shell {
+    background: Canvas;
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
+}
+.windows.expanded .shell {
+  border-radius: 0;
+  border-color: transparent;
+  box-shadow: none;
+}
+.windows .toolbar,
+.windows .identity {
+  -webkit-app-region: drag;
+  app-region: drag;
+  user-select: none;
+}
+.windows button,
+.windows .tools,
+.windows dialog,
+.frame-grip {
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+.windows .window-buttons {
+  display: flex;
+}
+.windows .window-buttons button {
+  border-radius: 10px;
+}
+@media (min-width: 861px) {
+  .windows .shell {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .windows .workspace {
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .windows :is(.photos, .settings, .empty) {
+    min-height: 0;
+  }
+  .windows .settings,
+  .windows .empty {
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--hair) transparent;
+  }
+  .windows .photos .viewer,
+  .windows .photos:has(#resolution-note:not([hidden])) .viewer {
+    flex: 1 1 0;
+    min-height: 0;
+    aspect-ratio: auto;
+  }
+  .windows .photos > :not(.viewer) {
+    flex-shrink: 0;
+  }
+  .windows .settings > *:not(.quick-guide) {
+    flex-shrink: 0;
+  }
+  .windows .empty {
+    padding-block: 18px;
+  }
+}
+/* The desktop prototype is 904 x 674. The browser-only page margins aren't needed here. */
+@media (min-width: 861px) and (max-width: 1070px) and (min-height: 673px) {
+  .windows .toolbar {
+    padding-block: 15px;
+  }
+  .windows .workspace {
+    padding-bottom: var(--pad);
+  }
+  .windows .photos {
+    gap: 11px;
+  }
+  .windows .summary {
+    padding-block: 12px;
+  }
+}
+@media (min-width: 861px) and (max-height: 928px) {
+  .windows .settings:not(.quick):has(.q-tip:not([hidden])) {
+    gap: 6px;
+    padding-block: 11px;
+  }
+  .windows .settings:not(.quick):has(.q-tip:not([hidden])) .option {
+    padding-block: 5px;
+  }
+  .windows .settings:not(.quick):has(.q-tip:not([hidden])) .modes {
+    margin-top: 6px;
+  }
+  .windows .settings:not(.quick):has(.q-tip:not([hidden])) .modes button {
+    padding-block: 4px;
+  }
+  .windows .q-tip {
+    margin-top: 3px;
+    padding-block: 4px;
+    font-size: 12px;
+  }
+}
+@media (min-width: 976px) and (max-height: 928px) {
+  .windows .settings {
+    gap: clamp(6px, calc(5svh - 30px), 13px);
+    padding: clamp(13px, calc(4svh - 14px), 23px);
+  }
+  .windows .modes button {
+    padding-block: clamp(6px, calc(3svh - 16px), 11px);
+  }
+  .windows .modes button img {
+    height: clamp(37px, calc(8svh - 24px), 51px);
+    margin-bottom: 2px;
+  }
+  .windows .option {
+    padding-block: clamp(6px, calc(2svh - 9px), 10px);
+    gap: 8px;
+  }
+  .windows .actions .primary {
+    min-height: clamp(46px, 6svh, 54px);
+  }
+  .windows #quality {
+    margin-block: 2px;
+  }
+}
+@media (min-width: 976px) and (max-height: 744px) {
+  .windows .settings:not(.quick) #catalog {
+    min-height: 50px;
+    padding-block: 6px;
+  }
+  .windows .modes {
+    margin-top: 7px;
+  }
+  .windows .modes button {
+    padding-block: 5px;
+    gap: 2px;
+  }
+  .windows .modes button img {
+    height: 34px;
+    margin-bottom: 1px;
+  }
+  .windows .settings .option {
+    padding-block: 5px;
+  }
+  .windows .actions p {
+    margin-top: 7px;
+  }
+  .windows .toolbar {
+    padding-block: 10px;
+  }
+}
+@media (min-width: 861px) and (max-height: 672px) {
+  .windows .toolbar {
+    padding-block: 9px;
+  }
+  .windows .settings {
+    gap: 6px;
+    padding: 12px 14px;
+  }
+  .windows .option {
+    padding-block: 5px;
+  }
+  .windows .modes button {
+    padding-block: 5px;
+    gap: 2px;
+  }
+  .windows .modes button img {
+    height: 34px;
+    margin-bottom: 1px;
+  }
+  .windows .modes {
+    margin-top: 7px;
+  }
+  .windows .actions .primary {
+    min-height: 43px;
+  }
+  .windows .actions p {
+    margin-top: 7px;
+  }
+  .windows .settings:not(.quick) #catalog {
+    min-height: 48px;
+    padding-block: 6px;
+  }
+  .windows .empty .fan {
+    max-width: 340px;
+  }
+  .windows .toolbar,
+  .windows .workspace {
+    --pad: 16px;
+  }
+  .windows .workspace {
+    padding-bottom: 15px;
+  }
+  .windows .toolbar {
+    padding-inline: 21px;
+  }
+  .windows .toolbar .identity img {
+    width: 37px;
+    height: 37px;
+  }
+}
+@media (min-width: 861px) and (max-height: 686px) {
+  .windows .settings:not(.quick):has(.q-tip:not([hidden])) {
+    padding-block: 9px;
+  }
+  .windows .settings:not(.quick):has(.q-tip:not([hidden])) .option {
+    padding-block: 3px;
+  }
+  .windows .settings:not(.quick):has(.q-tip:not([hidden])) #quality {
+    height: 24px;
+    margin-block: 0;
+  }
+  .windows .settings:not(.quick):has(.q-tip:not([hidden])) .modes button img {
+    height: 31px;
+  }
+}
+@media (max-width: 860px) {
+  .windows .shell {
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .windows .toolbar {
+    padding-inline: 22px;
+  }
+}
+@media (max-height: 590px) and (min-width: 861px) {
+  .windows .empty {
+    justify-content: safe center;
+  }
+  .windows .empty .fan {
+    width: min(70%, 290px);
+    margin: 0 0 18px;
+  }
+  .windows .quick-guide {
+    padding-block: 4px;
+  }
+  .windows .ready-symbol {
+    width: 66px;
+  }
+  .windows .quick #quality-wrap {
+    padding-block: 6px;
+  }
+}
+
+/* These transparent hit areas preserve the native resize gesture without a second frame. */
+.frame-grip {
+  position: fixed;
+  z-index: 200;
+  touch-action: none;
+  user-select: none;
+}
+.expanded .frame-grip {
+  display: none;
+}
+.frame-grip[data-edge='w'],
+.frame-grip[data-edge='e'] {
+  inset-block: 22px;
+  width: 6px;
+  cursor: ew-resize;
+}
+.frame-grip[data-edge='n'],
+.frame-grip[data-edge='s'] {
+  inset-inline: 22px;
+  height: 6px;
+  cursor: ns-resize;
+}
+.frame-grip[data-edge^='n'] {
+  top: 0;
+}
+.frame-grip[data-edge^='s'] {
+  bottom: 0;
+}
+.frame-grip[data-edge$='w'] {
+  left: 0;
+}
+.frame-grip[data-edge$='e'] {
+  right: 0;
+}
+.frame-grip:is([data-edge='nw'], [data-edge='se']) {
+  cursor: nwse-resize;
+  width: 22px;
+  height: 22px;
+}
+.frame-grip:is([data-edge='ne'], [data-edge='sw']) {
+  cursor: nesw-resize;
+  width: 22px;
+  height: 22px;
+}

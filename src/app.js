@@ -1205,7 +1205,7 @@ const promptText = JSON.parse($('prompt-data').textContent)
 $('prompt').onclick = () => {
   openSheet(
     'PromtGPT',
-    `<div class="prompt-heading"><span class="magic">@icon(Sparkles)</span><div><strong>Фото товара для каталога</strong><small>Белый фон · 1200 × 1600 px · 3:4</small></div></div>
+    `<div class="prompt-heading"><span class="magic"><img class="icon prompt-glyph" src="@asset(prompt)" alt=""></span><div><strong>Фото товара для каталога</strong><small>Белый фон · 1200 × 1600 px · 3:4</small></div></div>
     <p class="hint">Скопируйте текст, прикрепите фото товара в ChatGPT и вставьте промт в сообщение.</p>
     <div id="prompt-copy" tabindex="0" role="region" aria-label="Текст промта"></div>
     <p class="hint prompt-privacy" id="copied" role="status">@icon(ShieldCheck)Фото и текст не отправляются автоматически.</p>`,

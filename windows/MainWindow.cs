@@ -12,7 +12,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 namespace PhotoGlass
 {
-    internal sealed class MainWindow : Form
+    internal sealed partial class MainWindow : Form
     {
         const string Origin = "https://photoglass.invalid/";
         readonly WebView2 view = new WebView2();
@@ -47,6 +47,8 @@ namespace PhotoGlass
             if (Environment.OSVersion.Version.Build >= 22621)
             {
                 DwmSetWindowAttribute(Handle, immersiveDarkMode, ref dark, sizeof(int));
+                int noBorder = -2; // DWMWA_COLOR_NONE. The glass edge is drawn in the WebView.
+                DwmSetWindowAttribute(Handle, 34, ref noBorder, sizeof(int));
                 int material = SystemInformation.HighContrast ? 1 : 3; // None or Desktop Acrylic
                 bool applied = DwmSetWindowAttribute(Handle, systemBackdropType, ref material, sizeof(int)) == 0;
                 int edge = applied && material == 3 ? -1 : 0;
@@ -65,16 +67,13 @@ namespace PhotoGlass
             Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             AutoScaleMode = AutoScaleMode.Dpi;
             StartPosition = FormStartPosition.Manual;
-            FormBorderStyle = FormBorderStyle.Sizable;
+            FormBorderStyle = FormBorderStyle.None;
             BackColor = Color.FromArgb(230, 236, 244);
             var screen = Screen.FromPoint(Cursor.Position).WorkingArea;
-            float factor;
-            using (var g = Graphics.FromHwnd(IntPtr.Zero)) factor = g.DpiX / 96f;
-            int width = Math.Min((int)(1390 * factor), (int)(screen.Width * .94));
-            int height = Math.Min((int)(906 * factor), (int)(screen.Height * .96));
+            // Start on the monitor under the pointer. Final sizing happens once DPI is known.
+            int width = Math.Min(DesignWidth, screen.Width);
+            int height = Math.Min(DesignHeight, screen.Height);
             SetBounds(screen.Left + (screen.Width - width) / 2, screen.Top + (screen.Height - height) / 2, width, height);
-            MinimumSize = new Size(Math.Min((int)(890 * factor), width), Math.Min((int)(640 * factor), height));
-            Padding = new Padding(4);
             splash.Dock = DockStyle.Fill;
             splash.BackColor = BackColor;
             splash.Text = "Madlen Photo";
@@ -191,7 +190,7 @@ namespace PhotoGlass
             base.OnResize(e);
             if (WindowState != FormWindowState.Minimized)
             {
-                Padding = new Padding(WindowState == FormWindowState.Maximized ? 0 : 4);
+                ScheduleOutline();
                 NotifyWindowState();
             }
         }
@@ -201,7 +200,7 @@ namespace PhotoGlass
         protected override void WndProc(ref Message m)
         {
             const int ncCalcSize = 0x83, ncHitTest = 0x84, getMinMaxInfo = 0x24;
-            if (m.Msg == ncCalcSize && m.WParam != IntPtr.Zero)
+            if (m.Msg == ncCalcSize)
             {
                 m.Result = IntPtr.Zero;
                 return;
@@ -215,6 +214,15 @@ namespace PhotoGlass
                 Marshal.WriteInt32(m.LParam, 12, a.Height);
                 Marshal.WriteInt32(m.LParam, 16, a.Left - s.Bounds.Left);
                 Marshal.WriteInt32(m.LParam, 20, a.Top - s.Bounds.Top);
+                return;
+            }
+            const int windowPosChanged = 0x47;
+            if (m.Msg == windowPosChanged)
+            {
+                bool previous = applyingPosition;
+                applyingPosition = true;
+                try { base.WndProc(ref m); }
+                finally { applyingPosition = previous; }
                 return;
             }
             base.WndProc(ref m);
@@ -237,6 +245,7 @@ namespace PhotoGlass
             public int id { get; set; }
             public string action { get; set; }
             public bool dark { get; set; }
+            public string edge { get; set; }
             public string name { get; set; }
             public string format { get; set; }
             public int count { get; set; }
@@ -274,6 +283,9 @@ namespace PhotoGlass
                         WindowState = WindowState == FormWindowState.Maximized
                             ? FormWindowState.Normal : FormWindowState.Maximized;
                         Reply(new { id }); return;
+                    case "resize":
+                        Reply(new { id });
+                        BeginEdgeResize(r.edge); return;
                     case "theme":
                         darkTheme = r.dark;
                         ApplyBackdrop();

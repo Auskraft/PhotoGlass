@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
@@ -21,6 +22,38 @@ namespace PhotoGlass
         static bool pickedCancel;
         static Timer timeout;
 
+        [DllImport("user32.dll")]
+        static extern int GetWindowRgn(IntPtr hwnd, IntPtr region);
+        [DllImport("gdi32.dll")]
+        static extern IntPtr CreateRectRgn(int left, int top, int right, int bottom);
+        [DllImport("gdi32.dll")]
+        static extern bool PtInRegion(IntPtr region, int x, int y);
+        [DllImport("gdi32.dll")]
+        static extern bool DeleteObject(IntPtr obj);
+
+        static void VerifyOutline(MainWindow w, bool maximized)
+        {
+            var region = CreateRectRgn(0, 0, 0, 0);
+            try
+            {
+                var shape = GetWindowRgn(w.Handle, region);
+                if (maximized)
+                {
+                    Require(shape == 0 || (PtInRegion(region, 0, 0) && PtInRegion(region, w.Width - 1, w.Height - 1)),
+                        "maximized window fills all four corners");
+                    return;
+                }
+                Require(shape != 0 && !PtInRegion(region, 0, 0) && !PtInRegion(region, w.Width - 1, 0)
+                    && !PtInRegion(region, 0, w.Height - 1) && !PtInRegion(region, w.Width - 1, w.Height - 1)
+                    && PtInRegion(region, w.Width / 2, 0) && PtInRegion(region, 0, w.Height / 2)
+                    && PtInRegion(region, w.Width - 1, w.Height / 2) && PtInRegion(region, w.Width / 2, w.Height - 1)
+                    && !PtInRegion(region, w.Scaled(6), w.Scaled(6))
+                    && PtInRegion(region, w.Scaled(15), w.Scaled(15)),
+                    "rounded native outline " + w.Width + "x" + w.Height);
+            }
+            finally { DeleteObject(region); }
+        }
+
         internal static void Configure(MainWindow w)
         {
             Directory.CreateDirectory(destination);
@@ -28,7 +61,6 @@ namespace PhotoGlass
             File.Delete(Path.Combine(Root, "passed.txt"));
             w.ShowInTaskbar = false;
             w.Opacity = 0;
-            w.Size = new Size(1360, 864);
             timeout = new Timer { Interval = 75000 };
             timeout.Tick += delegate { Error(new TimeoutException("Window did not finish")); };
             timeout.Start();
@@ -118,6 +150,12 @@ namespace PhotoGlass
                 await Wait(view, "window.chrome.webview && !document.getElementById('empty').hidden");
                 await Wait(view, "state.quick && state.cfg.catalog && document.getElementById('advanced-modes').hidden && document.getElementById('advanced-settings').hidden");
                 Log(await view.ExecuteScriptAsync("document.documentElement.className"));
+                VerifyOutline(w, false);
+                var area = Screen.FromHandle(w.Handle).WorkingArea;
+                Require(w.Width == Math.Min(w.Scaled(904), area.Width - w.Scaled(16)) &&
+                    w.Height == Math.Min(w.Scaled(674), area.Height - w.Scaled(16)), "compact startup bounds at display DPI");
+                await Wait(view, "document.querySelectorAll('.frame-grip').length===8 && document.getElementById('studio').offsetWidth===innerWidth && document.getElementById('studio').offsetHeight===innerHeight");
+                await Wait(view, "document.querySelector('#prompt img').naturalWidth>0");
                 await Snap(view, "empty");
                 await Click(view, "demo");
                 await Validate(view);
@@ -129,7 +167,22 @@ namespace PhotoGlass
                 await Wait(view, "!state.quick && !state.cfg.catalog && !document.getElementById('advanced-settings').hidden && state.result.w===1080");
                 Log("OK 1C catalogue at startup and advanced controls after switching off");
                 await Snap(view, "editor");
+                var normal = w.Bounds;
+                var wide = new Size(Math.Min(w.Scaled(1390), area.Width), Math.Min(w.Scaled(906), area.Height));
+                w.Size = wide;
+                await Wait(view, "Math.abs(innerWidth*devicePixelRatio-" + w.ClientSize.Width + ")<=2");
+                await Wait(view, "document.getElementById('save').getBoundingClientRect().bottom<innerHeight");
+                VerifyOutline(w, false);
+                await Snap(view, "wide");
+                w.Size = w.MinimumSize;
+                await Wait(view, "Math.abs(innerWidth*devicePixelRatio-" + w.ClientSize.Width + ")<=2");
+                VerifyOutline(w, false);
+                w.Bounds = normal;
+                await Wait(view, "Math.abs(innerWidth*devicePixelRatio-" + w.ClientSize.Width + ")<=2");
+                VerifyOutline(w, false);
                 await Click(view, "prompt");
+                await Wait(view, "document.querySelector('#prompt img').src===document.querySelector('.magic img').src && document.querySelector('.magic img').naturalWidth>0");
+                await Snap(view, "prompt");
                 await Click(view, "apply");
                 await Wait(view, "document.querySelector('#copied.success')");
                 Require(promptOK, "native prompt matches the original text, clipboard untouched in test");
@@ -208,16 +261,30 @@ namespace PhotoGlass
                     Encoding.ASCII.GetString(File.ReadAllBytes(webp[0]), 8, 4) == "WEBP",
                     "import local file, export WebP with the exact preview size");
                 await Click(view, "apply");
-                await Click(view, "maximize");
-                await Wait(view, "document.documentElement.classList.contains('expanded')");
-                Require(w.WindowState == FormWindowState.Maximized, "maximize");
-                await Click(view, "maximize");
-                await Wait(view, "!document.documentElement.classList.contains('expanded')");
-                Require(w.WindowState == FormWindowState.Normal, "restore");
-                await Click(view, "minimize");
-                await Task.Delay(350);
-                Require(w.WindowState == FormWindowState.Minimized, "minimize");
-                w.WindowState = FormWindowState.Normal;
+                // Exercise both the design size and a manually resized window. A regular
+                // WinForms frame can otherwise add a few pixels on every restore.
+                for (int pass = 0; pass < 3; pass++)
+                {
+                    if (pass == 1) w.Size = new Size(Math.Min(area.Width, w.Scaled(1024)), Math.Min(area.Height, w.Scaled(710)));
+                    var beforeMaximize = w.Bounds;
+                    await Click(view, "maximize");
+                    await Wait(view, "document.documentElement.classList.contains('expanded')");
+                    Require(w.WindowState == FormWindowState.Maximized, "maximize");
+                    Require(w.Bounds == Screen.FromHandle(w.Handle).WorkingArea, "fit the Windows work area");
+                    VerifyOutline(w, true);
+                    await Click(view, "maximize");
+                    await Wait(view, "!document.documentElement.classList.contains('expanded')");
+                    Require(w.WindowState == FormWindowState.Normal, "restore");
+                    Require(w.Bounds == beforeMaximize, "no size drift on restore");
+                    VerifyOutline(w, false);
+                    await Click(view, "minimize");
+                    await Task.Delay(350);
+                    Require(w.WindowState == FormWindowState.Minimized, "minimize");
+                    w.WindowState = FormWindowState.Normal;
+                    await Task.Delay(120);
+                    Require(w.Bounds == beforeMaximize, "no size drift after minimize");
+                    VerifyOutline(w, false);
+                }
                 VerifyDiskGuard();
                 File.WriteAllText(Path.Combine(Root, "passed.txt"), destination, Encoding.UTF8);
                 ended = true;

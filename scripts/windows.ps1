@@ -66,7 +66,7 @@ $flags = @('/nologo', '/utf8output', '/codepage:65001', '/langversion:5', '/targ
     '/reference:System.dll', '/reference:System.Core.dll', '/reference:System.Drawing.dll',
     '/reference:System.Web.Extensions.dll', '/reference:System.Windows.Forms.dll',
     "/reference:$runtime\Microsoft.Web.WebView2.Core.dll", "/reference:$runtime\Microsoft.Web.WebView2.WinForms.dll")
-$sources = @("$cache\Version.cs",'windows\Program.cs','windows\MainWindow.cs','windows\FolderPicker.cs','windows\ExportSession.cs')
+$sources = @("$cache\Version.cs",'windows\Program.cs','windows\MainWindow.cs','windows\WindowFrame.cs','windows\FolderPicker.cs','windows\ExportSession.cs')
 & $compiler @flags "/out:$stage\PhotoGlass.exe" @sources
 if ($LASTEXITCODE -ne 0) { throw 'Windows compilation failed' }
 

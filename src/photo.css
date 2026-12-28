@@ -2588,11 +2588,9 @@ dialog::backdrop {
 .toolbar {
   --controls: clamp(37px, 3.15cqw, 46px);
 }
-.prompt .icon,
-.magic .icon {
-  color: #8955e9;
-  fill: #a576f92e;
-  stroke-width: 1.9;
+.prompt-glyph {
+  filter: drop-shadow(0 1px 2px #7233cd38);
+  object-fit: contain;
 }
 .prompt > span {
   letter-spacing: -0.028em;
@@ -2884,9 +2882,8 @@ dialog::backdrop {
   width: 19px;
   height: 19px;
 }
-[data-theme='dark'] .prompt .icon,
-[data-theme='dark'] .magic .icon {
-  color: #cfadff;
+[data-theme='dark'] .prompt-glyph {
+  filter: brightness(1.22) drop-shadow(0 1px 3px #6e34f245);
 }
 [data-theme='dark'] :is(#resolution-note, .q-tip, .alert-text) {
   color: #ffce95;
@@ -3176,37 +3173,7 @@ dialog::backdrop {
   }
 }
 
-/* The Windows host supplies the resize border. WebView2 passes title-bar gestures to Windows. */
-.windows body {
-  padding-block: clamp(6px, 1.7svh, 20px);
-}
-.windows .toolbar,
-.windows .identity {
-  -webkit-app-region: drag;
-  app-region: drag;
-  user-select: none;
-}
-.windows button,
-.windows .tools,
-.windows dialog {
-  -webkit-app-region: no-drag;
-  app-region: no-drag;
-}
-.windows .shell {
-  width: min(1340px, 96vw, max(1030px, 141svh));
-}
-.windows .window-buttons {
-  display: flex;
-}
-.windows #studio::before {
-  position: fixed;
-  content: '';
-  inset: 0 0 auto;
-  height: 18px;
-  -webkit-app-region: drag;
-  app-region: drag;
-  pointer-events: none;
-}
+/* Window-specific chrome is defined in window.css. */
 #result-stat {
   overflow-wrap: anywhere;
 }
@@ -3214,23 +3181,7 @@ dialog::backdrop {
   margin-top: 5px;
   overflow-wrap: anywhere;
 }
-@media (max-height: 748px) {
-  .windows .shell {
-    width: min(96vw, max(927px, 141svh));
-  }
-  .windows body {
-    padding-block: 8px;
-  }
-}
-@media (max-height: 670px) {
-  .windows .shell {
-    width: min(97vw, 945px);
-  }
-  .windows body {
-    padding-block: 5px;
-  }
-}
-@media (max-width: 880px) {
+@media (max-width: 860px) {
   .windows .toolbar {
     flex-wrap: wrap;
   }

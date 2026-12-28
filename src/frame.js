@@ -14,6 +14,18 @@ const WindowFrame = (() => {
   let sequence = 0
   if (host) {
     root.classList.add('windows')
+    for (const edge of ['w', 'e', 'n', 'nw', 'ne', 's', 'sw', 'se']) {
+      const grip = document.createElement('div')
+      grip.className = 'frame-grip'
+      grip.dataset.edge = edge
+      grip.setAttribute('aria-hidden', 'true')
+      grip.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || root.classList.contains('expanded')) return
+        e.preventDefault()
+        send('resize', { edge }).catch(() => {})
+      })
+      document.body.append(grip)
+    }
     host.addEventListener('message', (e) => {
       if (e.data.type === 'window') {
         maximized(e.data.maximized)
