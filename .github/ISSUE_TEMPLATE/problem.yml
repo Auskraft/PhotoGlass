@@ -1,0 +1,40 @@
+name: Сообщить об ошибке
+description: Фото открывается, обрабатывается или сохраняется неправильно
+title: "[Ошибка] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Обращения публичные. Уберите с изображений имена, адреса и личные данные.
+        По возможности покажите проблему на одном из примеров в приложении.
+  - type: input
+    id: environment
+    attributes:
+      label: Версия приложения и Windows
+      placeholder: Madlen Photo 1.0.1, Windows 11 x64
+    validations:
+      required: true
+  - type: dropdown
+    id: edition
+    attributes:
+      label: Как открыт редактор
+      options:
+        - Приложение Windows
+        - Автономный HTML в браузере
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Что вы сделали
+      description: Укажите формат, исходные размеры и выбранный режим.
+      placeholder: Открыл два JPG, включил «Фото для каталога», нажал «Сохранить».
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Что получилось и чего вы ожидали
+      description: Если появилась ошибка, приложите её текст.
+    validations:
+      required: true

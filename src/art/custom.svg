@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="88" height="80" viewBox="0 0 88 80">
+ <defs>
+  <linearGradient id="rail" x1="0" y1=".3" x2=".99" y2=".4"><stop stop-color="#ff9054"/><stop offset=".38" stop-color="#ffd09c"/><stop offset="1" stop-color="#ff8f40"/></linearGradient>
+  <radialGradient id="ball" cx=".3" cy=".18" r=".85"><stop stop-color="#ffecb4"/><stop offset=".25" stop-color="#ffc760"/><stop offset=".69" stop-color="#ff9236"/><stop offset=".9" stop-color="#fa6022"/><stop offset="1" stop-color="#ff9a5c"/></radialGradient>
+  <filter id="s" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="2"/></filter>
+  <g id="track"><rect x="-4.25" y="10" width="8.5" height="56" rx="4.25" fill="url(#rail)"/><rect x="-2.6" y="11" width="2.3" height="52" rx="1" fill="white" opacity=".47"/></g>
+  <g id="switch">
+   <circle r="10" cy="4" fill="#c34110" opacity=".29" filter="url(#s)"/>
+   <circle r="11" fill="url(#ball)"/>
+   <ellipse fill="white" cx="-3" cy="-5" rx="4.3" ry="2.3" transform="rotate(-26 -3 -5)" opacity=".46"/>
+  </g>
+ </defs>
+ <use href="#track" x="20"/><use href="#track" x="44"/><use href="#track" x="68"/>
+ <use href="#switch" x="20" y="28"/><use href="#switch" x="44" y="49"/><use href="#switch" x="68" y="24"/>
+</svg>

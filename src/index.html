@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Madlen Photo</title>
+  <link rel="icon" href="@asset(logo)">
+  <style>/*STYLES*/</style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><!--SPRITE--></defs></svg>
+  <input hidden type="file" id="picker" multiple accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp">
+  <main class="shell" id="studio">
+    <header class="toolbar">
+      <div class="identity"><img src="@asset(logo)" alt="" width="46" height="46"><h1>Madlen Photo</h1></div>
+      <div class="tools">
+        <button id="prompt" class="glass-btn add prompt" aria-haspopup="dialog" title="Открыть промт для ChatGPT">@icon(Sparkles)<span>PromtGPT</span></button>
+        <button id="add" class="glass-btn add" data-open>@icon(Plus)<span>Добавить фото</span></button>
+        <i class="divider" aria-hidden="true"></i>
+        <button id="theme" class="round glass-btn" aria-label="Включить тёмную тему" title="Включить тёмную тему">@icon(Moon)@icon(Sun)</button>
+        <button id="help" class="round glass-btn" title="Как пользоваться" aria-label="Как пользоваться">@icon(CircleHelp)</button>
+        <div class="window-buttons" aria-label="Окно">
+          <button id="minimize" aria-label="Свернуть" title="Свернуть"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h12"/></svg></button>
+          <button id="maximize" aria-label="Развернуть" title="Развернуть"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx=".7"/></svg><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 5V2h9v9h-3"/><rect x="2" y="5" width="9" height="9" rx=".6"/></svg></button>
+          <button id="quit" aria-label="Закрыть" title="Закрыть"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5l11 11M13.5 2.5l-11 11"/></svg></button>
+        </div>
+      </div>
+    </header>
+    <div class="workspace">
+      <section id="photos" class="photos" aria-label="Просмотр фотографий">
+        <div class="viewer" id="viewer">
+          <div class="blur-fill" aria-hidden="true"></div>
+          <img id="preview" class="photo" alt="">
+          <button id="files" class="on-image count" title="Все фотографии" aria-haspopup="dialog">@icon(Images)<span id="count"></span></button>
+          <button class="on-image edit-action" id="edit" title="Кадрирование и поворот" aria-haspopup="dialog">@icon(Crop)<span>Правка</span></button>
+          <button id="enlarge" class="on-image round expand" aria-label="Посмотреть крупнее" title="Посмотреть крупнее">@icon(Maximize2)</button>
+          <button id="prev" class="on-image round nav prev" aria-label="Предыдущее фото" title="Предыдущее фото (←)">@icon(ChevronLeft)</button>
+          <button id="next" class="on-image round nav next" aria-label="Следующее фото" title="Следующее фото (→)">@icon(ChevronRight)</button>
+          <div class="compare on-image" role="group" aria-label="Сравнение">
+            <button data-show="before" aria-pressed="false">До</button><button data-show="after" aria-pressed="true">После</button>
+          </div>
+          <span id="pending" hidden>Обработка…</span>
+        </div>
+        <div class="strip">
+          <div class="thumbs" id="thumbs" role="group" aria-label="Миниатюры"></div>
+          <button class="add-tile" data-open title="Добавить фото" aria-label="Добавить ещё фотографии">@icon(Plus)</button>
+          <i class="divider" aria-hidden="true"></i>
+          <button id="remove" class="round" title="Убрать текущее фото" aria-label="Убрать текущее фото из списка">@icon(Trash2)</button>
+        </div>
+        <button id="resolution-note" hidden aria-haspopup="dialog">@icon(TriangleAlert)<span id="warning-text"></span>@icon(ChevronRight)</button>
+        <section class="summary glass" id="summary" aria-label="Изменения текущего фото" aria-live="polite" aria-atomic="true">
+          <div class="stat"><span>Было</span><strong id="old-weight"></strong><small id="old-px"></small></div>
+          <span class="arrow">@icon(ArrowRight)</span>
+          <div class="stat result"><span>Стало</span><strong id="new-weight"></strong><small id="new-px"></small></div>
+          <div class="saving" id="saving">
+            <svg class="gauge" viewBox="0 0 56 56" aria-hidden="true">
+              <circle cx="28" cy="28" r="23" class="track"/><circle cx="28" cy="28" r="23" pathLength="100" class="fill" id="gauge"/>
+            </svg>
+            @icon(ArrowDownRight)
+            <div><strong id="percent"></strong><small id="difference">Меньше вес</small></div>
+          </div>
+        </section>
+      </section>
+      <section class="empty glass" id="empty" aria-label="Выбор фотографий" hidden>
+        <div class="fan" aria-hidden="true"><img id="sample-a" alt=""><img id="sample-b" alt=""><img id="sample-c" alt=""><i>@icon(Plus)</i></div>
+        <h2>Перетащите фото сюда</h2>
+        <p>Можно добавить один снимок или сразу несколько</p>
+        <button data-open class="primary">@icon(Images)Выбрать фото</button>
+        <span>JPG, PNG или WebP</span>
+        <button class="plain" id="demo">Попробовать на примерах</button>
+      </section>
+      <aside class="settings glass quick" id="settings" aria-label="Настройки для всех фото">
+          <button id="catalog" role="switch" aria-checked="true" aria-label="Для каталога 1С" aria-controls="advanced-modes advanced-settings" title="Выключить и открыть расширенные настройки" aria-describedby="catalog-meta">
+            <span class="catalog-icon"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+              <rect x="9.5" y="6" width="21" height="28" rx="4" stroke="white" stroke-width="2.3"/>
+              <circle cx="23.7" cy="13.7" r="2.7" fill="white"/>
+              <path d="M10 26l6.4-6.4a2.3 2.3 0 013.2 0l4.4 4.5 1.8-1.8a2.1 2.1 0 013 0l1.2 1.2v6a4 4 0 01-4 4H14a4 4 0 01-4-4z" fill="white" opacity=".93"/>
+            </svg></span>
+            <span>Для каталога 1С<small id="catalog-meta">1200 × 1600 px <b>·</b> 3:4</small></span><i class="switch" aria-hidden="true"></i>
+          </button>
+        <section id="quick-guide" class="quick-guide" aria-label="Режим для сайта">
+          <div class="ready-symbol" aria-hidden="true"><img src="@asset(web)" alt=""><i>@icon(Check)</i></div>
+          <h2>Настроено для сайта</h2>
+          <p>Впишем фото целиком в белый кадр.<br>Без обрезки и растягивания.</p>
+        </section>
+        <section class="mode-group" id="advanced-modes" hidden>
+          <h2 id="mode-label">Режим обработки</h2>
+          <div class="modes" role="group" aria-labelledby="mode-label">
+            <button data-mode="web" aria-pressed="true"><img src="@asset(web)" alt=""><span>Для сайта</span><small>72 DPI</small><i>@icon(Check)</i></button>
+            <button data-mode="print" aria-pressed="false"><img src="@asset(print)" alt=""><span>Для печати</span><small>300 DPI</small><i>@icon(Check)</i></button>
+            <button data-mode="custom" aria-pressed="false"><img src="@asset(custom)" alt=""><span>Вручную</span><small>Свои настройки</small><i>@icon(Check)</i></button>
+          </div>
+        </section>
+        <section class="parameters" id="advanced-settings" hidden>
+          <div class="section-title">
+            <h2>Параметры</h2>
+            <button id="reset" class="plain" title="Вернуть настройки выбранного режима">@icon(RotateCcw)Сбросить</button>
+          </div>
+          <div class="rows">
+            <button id="size" class="option" aria-haspopup="dialog">
+              <span class="option-art blue">@icon(Scaling)</span>
+              <span class="names"><span id="size-label">Размер фото</span><small id="size-tip">По длинной стороне</small></span>
+              <strong id="size-now">1080 px</strong>@icon(ChevronRight)
+            </button>
+            <button id="density" class="option" aria-haspopup="dialog">
+              <span class="option-art lilac">@icon(ScanLine)</span>
+              <span class="names">Плотность<small>Пикселей на дюйм</small></span>
+              <strong id="dpi-now">72 DPI</strong>@icon(ChevronRight)
+            </button>
+            <button id="format" class="option" aria-haspopup="dialog">
+              <span class="option-art orange">@icon(FileImage)</span>
+              <span class="names">Формат<small id="format-tip">Тип файла</small></span>
+              <strong id="format-now">JPG</strong>@icon(ChevronRight)
+            </button>
+          </div>
+        </section>
+        <section class="quality" id="quality-wrap">
+          <div class="section-title"><label for="quality">Качество</label><output id="quality-now" for="quality">85%</output></div>
+          <input type="range" id="quality" min="1" max="100" value="85" name="quality">
+          <div class="scale"><span>Меньше файл</span><span>Выше качество</span></div>
+          <p id="quality-tip" class="q-tip" hidden>Повышение качества не вернёт потерянные детали.</p>
+          <p id="lossless" hidden>PNG сохраняет изображение без потерь.</p>
+        </section>
+        <footer class="actions">
+          <button id="save" class="primary" aria-haspopup="dialog">@icon(Download)<span id="save-title">Сохранить фото</span></button>
+          <p>@icon(ShieldCheck)Оригиналы останутся без изменений</p>
+        </footer>
+      </aside>
+    </div>
+  </main>
+  <button id="restore" class="glass-btn" hidden><img src="@asset(logo)" alt="">Открыть Madlen Photo</button>
+  <div class="drop" id="drop" hidden>@icon(ImagePlus)<strong>Отпустите, чтобы добавить фото</strong></div>
+  <div id="toast" hidden><span id="notice" role="status"></span><button id="undo" class="plain">Вернуть</button><button class="round" aria-label="Закрыть уведомление" id="dismiss">@icon(X)</button></div>
+  <div class="sr" id="live" aria-live="polite" aria-atomic="true"></div>
+  <dialog id="sheet" aria-labelledby="sheet-title">
+    <div class="sheet-head"><h2 id="sheet-title"></h2><button id="close" class="round" aria-label="Закрыть">@icon(X)</button></div>
+    <div id="sheet-body"></div>
+    <div class="sheet-footer" id="sheet-footer"><button id="cancel" class="glass-btn">Отмена</button><button id="apply" class="primary">Применить</button></div>
+  </dialog>
+  <dialog id="crop" aria-labelledby="crop-title">
+    <header class="crop-head">
+      <div><h2 id="crop-title">Правка фото</h2><span id="crop-name"></span></div>
+      <button class="plain" id="crop-reset">@icon(RotateCcw)Сбросить</button>
+      <button class="round" id="crop-close" aria-label="Закрыть без изменений">@icon(X)</button>
+    </header>
+    <section id="crop-stage" aria-label="Кадрирование">
+      <div id="crop-layer">
+        <canvas id="crop-image" role="img" aria-label="Исходная фотография"></canvas>
+        <div class="shade">
+          <div id="box-shade"></div>
+        </div>
+        <div id="crop-box" tabindex="0" role="group" aria-label="Область кадрирования. Стрелки для перемещения, с Shift шаг 10 пикселей.">
+          <div aria-hidden="true" class="thirds"></div>
+        </div>
+      </div>
+    </section>
+    <div class="crop-sub">
+      <span class="crop-hint">Потяните за угол рамки или переместите её</span>
+      <button id="crop-precision" aria-expanded="false" aria-controls="crop-details" title="Указать точный размер кадра">@icon(Scaling)<span id="crop-dimensions"></span>@icon(ChevronDown)</button>
+    </div>
+    <div id="crop-details" class="crop-inputs" hidden>
+      <label>Слева<input id="crop-x" type="number" min="0" inputmode="numeric" step="1"></label>
+      <label>Сверху<input id="crop-y" type="number" min="0" inputmode="numeric" step="1"></label>
+      <label>Ширина<input id="crop-w" type="number" min="1" inputmode="numeric" step="1"></label>
+      <label>Высота<input id="crop-h" type="number" min="1" inputmode="numeric" step="1"></label>
+    </div>
+    <div class="crop-inputs" id="crop-custom" hidden>
+      <label>Пропорция по ширине<input id="crop-rx" type="number" min="1" max="999" inputmode="numeric" value="5"></label>
+      <label>По высоте<input id="crop-ry" type="number" min="1" max="999" inputmode="numeric" value="7"></label>
+    </div>
+    <footer class="crop-footer">
+      <div class="rotate-controls" role="group" aria-label="Поворот фото">
+        <button class="round glass-btn" id="turn-left" aria-label="Повернуть против часовой стрелки на 90°" title="На 90° против часовой стрелки">@icon(RotateCcw)</button>
+        <button class="round glass-btn" id="turn-right" aria-label="Повернуть по часовой стрелке на 90°" title="На 90° по часовой стрелке">@icon(RotateCw)</button>
+      </div>
+      <div class="select">
+        <select id="crop-ratio" aria-label="Пропорции кадрирования">
+          <option value="free">Свободная рамка</option><option value="original">Как в оригинале</option>
+          <option value="3:4">3:4 · Вертикальное</option><option value="4:3">4:3 · Горизонтальное</option>
+          <option value="1:1">1:1 · Квадрат</option><option value="16:9">16:9 · Широкое</option>
+          <option value="custom">Свои пропорции</option>
+        </select>@icon(ChevronDown)
+      </div>
+      <div class="crop-actions">
+        <button class="glass-btn" id="crop-cancel">Отмена</button>
+        <button class="primary" id="crop-commit">@icon(Check)Готово</button>
+      </div>
+    </footer>
+    <div id="crop-live" class="sr" aria-live="polite"></div>
+  </dialog>
+  <dialog id="zoom" aria-label="Увеличенный снимок">
+    <div class="zoom-bar">
+      <strong id="zoom-name"></strong>
+      <button class="round on-image" id="actual" aria-pressed="false" aria-label="Показать в натуральную величину" title="Масштаб 100%">1:1</button>
+      <button class="round on-image" id="zoom-close" aria-label="Закрыть просмотр">@icon(X)</button>
+    </div>
+    <div id="zoom-base" tabindex="0"><img id="large-photo" alt=""></div>
+    <div class="compare on-image" role="group" aria-label="Сравнение крупным планом">
+      <button data-show="before" aria-pressed="false">До</button><button data-show="after" aria-pressed="true">После</button>
+    </div>
+  </dialog>
+  <script type="application/json" id="prompt-data">/*PROMPT*/</script>
+  <script type="application/json" id="sample-data">/*SAMPLES*/</script>
+  <script>/*ZIP*/</script>
+  <script>/*APP*/</script>
+  <script type="text/plain">/*LICENSES*/</script>
+</body>
+</html>
